@@ -11,6 +11,7 @@ param(
     [string]$SdkRoot = 'C:\obs-sdk',
     [string]$ObsVersion = '',
     [string]$Obs32PortableRoot = 'C:\OBS32-Portable',
+    [switch]$SkipWinget,
     [switch]$SkipObs32Portable
 )
 
@@ -114,23 +115,27 @@ Assert-Administrator
 Write-Host '=== InputSwitcher Windows Dev Environment Bootstrap ===' -ForegroundColor Yellow
 
 # 1. Core toolchain via winget
-Ensure-Winget
-Ensure-WingetPackage -Id 'Git.Git'
-Ensure-WingetPackage -Id 'Kitware.CMake'
-Ensure-WingetPackage -Id 'Ninja-build.Ninja'
-Ensure-WingetPackage -Id 'JRSoftware.InnoSetup'
-Ensure-WingetPackage -Id 'OBSProject.OBSStudio'
-Ensure-WingetPackage -Id 'WinFsp.WinFsp'
-Ensure-WingetPackage -Id 'Microsoft.VisualStudio.2022.BuildTools' `
-    -OverrideArgs '--quiet --wait --norestart --nocache --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended'
+if (-not $SkipWinget) {
+    Ensure-Winget
+    Ensure-WingetPackage -Id 'Git.Git'
+    Ensure-WingetPackage -Id 'Kitware.CMake'
+    Ensure-WingetPackage -Id 'Ninja-build.Ninja'
+    Ensure-WingetPackage -Id 'JRSoftware.InnoSetup'
+    Ensure-WingetPackage -Id 'OBSProject.OBSStudio'
+    Ensure-WingetPackage -Id 'WinFsp.WinFsp'
+    Ensure-WingetPackage -Id 'Microsoft.VisualStudio.2022.BuildTools' `
+        -OverrideArgs '--quiet --wait --norestart --nocache --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended'
 
-# Enable VirtIO-FS mount (exposes host KVM repo share 'inputswitcher-src' in Windows Explorer)
-if (Get-Service -Name 'VirtioFsSvc' -ErrorAction SilentlyContinue) {
-    & sc.exe config VirtioFsSvc start= auto | Out-Null
-    Start-Service -Name 'VirtioFsSvc' -ErrorAction SilentlyContinue
+    # Enable VirtIO-FS mount (exposes host KVM repo share 'inputswitcher-src' in Windows Explorer)
+    if (Get-Service -Name 'VirtioFsSvc' -ErrorAction SilentlyContinue) {
+        & sc.exe config VirtioFsSvc start= auto | Out-Null
+        Start-Service -Name 'VirtioFsSvc' -ErrorAction SilentlyContinue
+    }
+
+    Refresh-SessionPath
+} else {
+    Write-Host '==> Skipping winget toolchain install (-SkipWinget)' -ForegroundColor DarkGray
 }
-
-Refresh-SessionPath
 
 $cmakeCmd = Get-Command cmake -ErrorAction SilentlyContinue
 $cmakeBin = if ($cmakeCmd) { $cmakeCmd.Source } else { $null }
@@ -184,7 +189,9 @@ $obsSrcExtract = Join-Path $tmpDir 'obs-src'
 $obsBuildDir = Join-Path $tmpDir 'obs-build'
 $obsSdkInstall = Join-Path $SdkRoot 'obs'
 
-if (-not (Test-Path (Join-Path $obsSdkInstall 'lib\cmake\libobs\libobsConfig.cmake'))) {
+$hasObsSdk = (Test-Path (Join-Path $obsSdkInstall 'cmake\libobsConfig.cmake')) -or
+             (Test-Path (Join-Path $obsSdkInstall 'lib\cmake\libobs\libobsConfig.cmake'))
+if (-not $hasObsSdk) {
     if (-not (Test-Path $obsSrcZip)) {
         Download-File -Uri "https://github.com/obsproject/obs-studio/archive/refs/tags/$ObsVersion.zip" -OutFile $obsSrcZip
     }
@@ -214,10 +221,18 @@ if (-not (Test-Path (Join-Path $obsSdkInstall 'lib\cmake\libobs\libobsConfig.cma
     & cmake --build $obsBuildDir --config Release --target libobs obs-frontend-api --parallel
     if ($LASTEXITCODE -ne 0) { throw 'Failed to build libobs / obs-frontend-api SDK.' }
 
-    & cmake -DCMAKE_INSTALL_CONFIG_NAME=Release -P (Join-Path $obsBuildDir 'libobs\cmake_install.cmake')
-    if ($LASTEXITCODE -ne 0) { throw 'Failed to install libobs SDK files.' }
-    & cmake -DCMAKE_INSTALL_CONFIG_NAME=Release -P (Join-Path $obsBuildDir 'frontend\api\cmake_install.cmake')
-    if ($LASTEXITCODE -ne 0) { throw 'Failed to install obs-frontend-api SDK files.' }
+    & cmake -DCMAKE_INSTALL_CONFIG_NAME=Release -DCMAKE_INSTALL_COMPONENT=Development -P (Join-Path $obsBuildDir 'deps\w32-pthreads\cmake_install.cmake')
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to install w32-pthreads Development SDK files.' }
+    & cmake -DCMAKE_INSTALL_CONFIG_NAME=Release -DCMAKE_INSTALL_COMPONENT=Development -P (Join-Path $obsBuildDir 'libobs\cmake_install.cmake')
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to install libobs Development SDK files.' }
+    & cmake -DCMAKE_INSTALL_CONFIG_NAME=Release -DCMAKE_INSTALL_COMPONENT=Development -P (Join-Path $obsBuildDir 'frontend\api\cmake_install.cmake')
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to install obs-frontend-api Development SDK files.' }
+
+    $obsCfgFound = (Test-Path (Join-Path $obsSdkInstall 'cmake\libobsConfig.cmake')) -or
+                   (Test-Path (Join-Path $obsSdkInstall 'lib\cmake\libobs\libobsConfig.cmake'))
+    if (-not $obsCfgFound) {
+        throw "OBS SDK install completed but libobsConfig.cmake was not found under $obsSdkInstall"
+    }
 } else {
     Write-Host "    OBS SDK already present in $obsSdkInstall" -ForegroundColor Green
 }

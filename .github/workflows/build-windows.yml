@@ -46,7 +46,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: C:\obs-sdk
-          key: win64-obs-sdk-${{ steps.versions.outputs.obs_version }}-${{ steps.versions.outputs.deps_version }}
+          key: win64-obs-sdk-v2-${{ steps.versions.outputs.obs_version }}-${{ steps.versions.outputs.deps_version }}
 
       - name: Build OBS SDK on cache miss
         if: steps.sdk-cache.outputs.cache-hit != 'true'
@@ -54,6 +54,7 @@ jobs:
           & .\packaging\windows\bootstrap-windows-dev.ps1 `
             -SdkRoot 'C:\obs-sdk' `
             -ObsVersion '${{ steps.versions.outputs.obs_version }}' `
+            -SkipWinget `
             -SkipObs32Portable
 
       - name: Build and package InputSwitcher
