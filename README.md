@@ -17,6 +17,7 @@ Turn OBS Studio into a fast, live-production **Preview/Program switcher** with l
 [![License](https://img.shields.io/badge/License-GPL--2.0-e53935?style=flat-square)](LICENSE)
 
 [Website](https://inputswitcher.app) ·
+[Manual / Docs](https://inputswitcher.app/docs/) ·
 [Why InputSwitcher?](#why-inputswitcher) ·
 [Features](#core-features) ·
 [Free vs. Pro](#trial--licensing-free-vs-pro) ·
@@ -213,6 +214,7 @@ This project was engineered using **AI-assisted development tools under continuo
 ## Support & License
 
 - **Official Website:** [inputswitcher.app](https://inputswitcher.app)
+- **Operator Manual (EN / PT-BR):** [inputswitcher.app/docs](https://inputswitcher.app/docs/) — interactive 8-chapter guide with live search (Installation, Switcher, DSK/Layers/Playlists, Vertical PGM `9:16`, 6-Bus Audio Mixer, Video/SRT/NDI & Multistream, Triggers/MIDI, and Offline Licensing)
 - **Contact & Licensing Support:** `support@inputswitcher.app`
 - **License:** Licensed under the **GNU General Public License v2.0 (GPL-2.0)** — see [LICENSE](LICENSE) for full terms.
 
