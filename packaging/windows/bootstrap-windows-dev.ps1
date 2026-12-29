@@ -199,13 +199,8 @@ if (-not $hasObsSdk) {
     Expand-Archive -Path $obsSrcZip -DestinationPath $obsSrcExtract -Force
     $extractedRoot = Get-ChildItem -Path $obsSrcExtract -Directory | Select-Object -First 1
 
-    $genArgs = if ($SkipWinget -and (Get-Command ninja -ErrorAction SilentlyContinue)) {
-        @('-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release')
-    } else {
-        @('-G', 'Visual Studio 17 2022', '-A', 'x64')
-    }
     & cmake -S $extractedRoot.FullName -B $obsBuildDir `
-        @genArgs `
+        -A x64 `
         -DCMAKE_PREFIX_PATH="$depsDir" `
         -DCMAKE_INSTALL_PREFIX="$obsSdkInstall" `
         -DENABLE_PLUGINS=OFF `
