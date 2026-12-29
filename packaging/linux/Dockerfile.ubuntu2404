@@ -1,0 +1,50 @@
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    software-properties-common \
+    && add-apt-repository -y ppa:obsproject/obs-studio \
+    && apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    ninja-build \
+    pkg-config \
+    binutils \
+    file \
+    dpkg-dev \
+    qt6-base-dev \
+    libsimde-dev \
+    obs-studio \
+    libavformat-dev \
+    libavcodec-dev \
+    libavutil-dev \
+    libswscale-dev \
+    libpulse-dev \
+    libasound2-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+COPY CMakeLists.txt CMakePresets.json /src/
+COPY src /src/src
+COPY data /src/data
+
+RUN cmake -S /src -B /build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DOBS_INSTALL_LAYOUT=system-v32 \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DOBS_DEB_DEPENDS="obs-studio (>= 32.0), obs-studio (<< 33.0~), libqt6widgets6t64 | libqt6widgets6, libpulse0, libasound2t64 | libasound2, libavformat60, libavcodec60, libavutil58, libswscale7" \
+    && cmake --build /build -j"$(nproc)" \
+    && cmake --install /build --prefix /tmp/stage --strip \
+    && test -n "$(find /tmp/stage -name '*.so')" \
+    && ! find /tmp/stage -name "*.so" -exec readelf -d {} + | grep -qE "RPATH|RUNPATH" \
+    && cd /build \
+    && cpack -G "DEB;TGZ" \
+    && mkdir -p /out \
+    && for f in /build/*.deb; do \
+         cp -f "$f" "/out/$(basename "$f" .deb | sed -E 's/(obs-inputswitcher)[_-]([0-9]+\.[0-9]+\.[0-9]+).*/\1-\2-ubuntu24.04-obs32-amd64.deb/')"; \
+       done \
+    && for f in /build/*.tar.gz; do \
+         cp -f "$f" "/out/$(basename "$f" .tar.gz | sed -E 's/(obs-inputswitcher)[_-]([0-9]+\.[0-9]+\.[0-9]+).*/\1-\2-ubuntu24.04-obs32-amd64.tar.gz/')"; \
+       done

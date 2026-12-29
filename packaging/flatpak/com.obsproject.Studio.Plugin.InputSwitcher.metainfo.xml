@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="addon">
+  <id>com.obsproject.Studio.Plugin.InputSwitcher</id>
+  <extends>com.obsproject.Studio</extends>
+  <name>InputSwitcher</name>
+  <summary>Input-centered live production switcher, multiview, DSK, audio bus mixer, triggers and MIDI control for OBS Studio</summary>
+  <icon type="stock">com.obsproject.Studio.Plugin.InputSwitcher</icon>
+  <url type="homepage">https://inputswitcher.app</url>
+  <url type="vcs-browser">https://github.com/Khris-Taylor/InputSwitcher</url>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-or-later</project_license>
+  <developer id="com.inputswitcher">
+    <name>InputSwitcher</name>
+  </developer>
+  <releases>
+    <release version="1.0.0" date="2026-12-11"/>
+  </releases>
+</component>

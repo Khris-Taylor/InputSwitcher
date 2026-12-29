@@ -1,0 +1,12 @@
+{
+  "id": "com.inputswitcher.obs",
+  "name": "obs-inputswitcher",
+  "display_name": "InputSwitcher",
+  "version": "@PROJECT_VERSION@",
+  "os_arch": "@OBS_PLUGIN_OS_ARCH@",
+  "description": "Input-centered live production switcher, multiview, DSK, audio bus mixer, triggers and MIDI control for OBS Studio.",
+  "urls": {
+    "website": "https://inputswitcher.app",
+    "repository": "https://github.com/Khris-Taylor/InputSwitcher"
+  }
+}

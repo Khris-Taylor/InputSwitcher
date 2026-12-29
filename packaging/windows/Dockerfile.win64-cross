@@ -1,0 +1,91 @@
+FROM debian:trixie
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN dpkg --add-architecture i386 && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+        ca-certificates \
+        clang \
+        cmake \
+        curl \
+        innoextract \
+        lld \
+        llvm \
+        ninja-build \
+        python3 \
+        qt6-base-dev \
+        qt6-base-dev-tools \
+        unzip \
+        wine \
+        wine32 \
+        wine64 \
+        zip && \
+    rm -rf /var/lib/apt/lists/* && \
+    ln -sf /usr/bin/clang /usr/local/bin/clang-cl
+
+# Install xwin (MSVC CRT + Windows SDK headers & libraries)
+RUN curl -fsSL "https://github.com/Jake-Shadle/xwin/releases/download/0.10.0/xwin-0.10.0-x86_64-unknown-linux-musl.tar.gz" -o /tmp/xwin.tar.gz && \
+    tar -xzf /tmp/xwin.tar.gz -C /tmp && \
+    install -m 0755 /tmp/xwin-0.10.0-x86_64-unknown-linux-musl/xwin /usr/local/bin/xwin && \
+    xwin --accept-license splat --output /opt/xwin && \
+    rm -rf /tmp/xwin* ~/.xwin-cache
+
+# Install Inno Setup 6.7.4 into /opt/innosetup via Wine + Xvfb (ISCC.exe itself runs headless)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends xvfb xauth && \
+    rm -rf /var/lib/apt/lists/* && \
+    curl -fsSL "https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe" -o /tmp/innosetup.exe && \
+    export XDG_RUNTIME_DIR=/tmp/wine-rt && mkdir -p "${XDG_RUNTIME_DIR}" && chmod 700 "${XDG_RUNTIME_DIR}" && \
+    xvfb-run -a sh -c "WINEDEBUG=-all wineboot --init || true; WINEDEBUG=-all wine /tmp/innosetup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR=\"Z:\\\\opt\\\\innosetup\"; wineserver -w || true" && \
+    rm -f /tmp/innosetup.exe && \
+    test -f /opt/innosetup/ISCC.exe && \
+    WINEDEBUG=-all wine /opt/innosetup/ISCC.exe /? | grep -q "Inno Setup"
+
+COPY packaging/windows/gen-obs-sdk.py /usr/local/bin/gen-obs-sdk.py
+COPY packaging/windows/qt-wine-tool.py /usr/local/bin/qt-wine-tool
+RUN chmod +x /usr/local/bin/gen-obs-sdk.py /usr/local/bin/qt-wine-tool
+
+# Provision OBS Studio 33.0.3 Windows x64 SDK & dependencies
+RUN mkdir -p /opt/obs-sdk-v33/deps /tmp/sdk33 && \
+    curl -fsSL "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64.zip" -o /tmp/sdk33/obs.zip && \
+    curl -fsSL "https://github.com/obsproject/obs-studio/archive/refs/tags/33.0.3.tar.gz" -o /tmp/sdk33/obs-src.tar.gz && \
+    curl -fsSL "https://github.com/obsproject/obs-deps/releases/download/2026-10-23/windows-deps-2026-10-23-x64.zip" -o /tmp/sdk33/deps.zip && \
+    curl -fsSL "https://github.com/obsproject/obs-deps/releases/download/2026-10-23/windows-deps-qt6-2026-10-23-x64.zip" -o /tmp/sdk33/qt6.zip && \
+    unzip -q -o /tmp/sdk33/deps.zip -d /opt/obs-sdk-v33/deps && \
+    unzip -q -o /tmp/sdk33/qt6.zip -d /opt/obs-sdk-v33/deps && \
+    python3 /usr/local/bin/gen-obs-sdk.py \
+        --obs-zip /tmp/sdk33/obs.zip \
+        --obs-src-tar /tmp/sdk33/obs-src.tar.gz \
+        --deps-dir /opt/obs-sdk-v33/deps \
+        --out-dir /opt/obs-sdk-v33 \
+        --major 33 --minor 0 --patch 3 && \
+    rm -rf /tmp/sdk33
+
+# Provision OBS Studio 32.2.2 Windows x64 SDK & dependencies
+RUN mkdir -p /opt/obs-sdk-v32/deps /tmp/sdk32 && \
+    curl -fsSL "https://github.com/obsproject/obs-studio/releases/download/32.2.2/OBS-Studio-32.2.2-Windows-x64.zip" -o /tmp/sdk32/obs.zip && \
+    curl -fsSL "https://github.com/obsproject/obs-studio/archive/refs/tags/32.2.2.tar.gz" -o /tmp/sdk32/obs-src.tar.gz && \
+    curl -fsSL "https://github.com/obsproject/obs-deps/releases/download/2026-07-15/windows-deps-2026-07-15-x64.zip" -o /tmp/sdk32/deps.zip && \
+    curl -fsSL "https://github.com/obsproject/obs-deps/releases/download/2026-07-15/windows-deps-qt6-2026-07-15-x64.zip" -o /tmp/sdk32/qt6.zip && \
+    unzip -q -o /tmp/sdk32/deps.zip -d /opt/obs-sdk-v32/deps && \
+    unzip -q -o /tmp/sdk32/qt6.zip -d /opt/obs-sdk-v32/deps && \
+    python3 /usr/local/bin/gen-obs-sdk.py \
+        --obs-zip /tmp/sdk32/obs.zip \
+        --obs-src-tar /tmp/sdk32/obs-src.tar.gz \
+        --deps-dir /opt/obs-sdk-v32/deps \
+        --out-dir /opt/obs-sdk-v32 \
+        --major 32 --minor 2 --patch 2 && \
+    rm -rf /tmp/sdk32
+
+# Print host & target Qt6 Q_MOC_OUTPUT_REVISION for verification
+RUN /usr/lib/qt6/libexec/moc -v && \
+    grep -rnE 'Q_MOC_OUTPUT_REVISION|QT_VERSION_STR' \
+        /usr/include/x86_64-linux-gnu/qt6/QtCore/qobjectdefs.h \
+        /usr/include/x86_64-linux-gnu/qt6/QtCore/qtversionchecks.h \
+        /opt/obs-sdk-v33/deps/include/QtCore/qobjectdefs.h \
+        /opt/obs-sdk-v33/deps/include/QtCore/qtversionchecks.h \
+        /opt/obs-sdk-v32/deps/include/QtCore/qobjectdefs.h \
+        /opt/obs-sdk-v32/deps/include/QtCore/qtversionchecks.h 2>/dev/null || true
+
+WORKDIR /src

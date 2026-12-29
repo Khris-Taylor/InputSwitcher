@@ -1,0 +1,46 @@
+# Build & packaging outputs
+build/
+build-*/
+out/
+dist/
+*.o
+*.obj
+*.so
+*.dll
+*.dylib
+*.exe
+*.lib
+*.a
+*.pdb
+*.exp
+
+# Local test recordings & media assets
+Gravacos_obs/
+stress_test_media/
+
+# Companion website (separate project)
+InputSwitcher-Site/
+
+# Internal AI / engineering docs & private signing keys
+.context/
+.agents/
+.cursorrules
+implementation_plan_*.md
+tools_private/
+*.ed25519.pem
+*.ed25519.key
+
+# CMake & IDE files
+CMakeUserPresets.json
+.vscode/
+.idea/
+*.user
+
+# Logs, temp, Python cache & OS metadata
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db

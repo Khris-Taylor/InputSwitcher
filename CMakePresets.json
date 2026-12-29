@@ -1,0 +1,84 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "linux-flatpak-obs32",
+      "displayName": "Linux Flatpak Extension (OBS 32 / SDK 25.08)",
+      "binaryDir": "${sourceDir}/build-obs32",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "OBS_INSTALL_LAYOUT": "flatpak-ext-v32",
+        "CMAKE_INSTALL_PREFIX": "/app/plugins/InputSwitcher"
+      }
+    },
+    {
+      "name": "linux-flatpak-obs33",
+      "displayName": "Linux Flatpak Extension (OBS 33/34 / SDK 26.08)",
+      "binaryDir": "${sourceDir}/build-obs33",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "OBS_INSTALL_LAYOUT": "flatpak-ext-v33",
+        "CMAKE_INSTALL_PREFIX": "/app/plugins/InputSwitcher"
+      }
+    },
+    {
+      "name": "linux-native-obs32",
+      "displayName": "Linux Native System (OBS 32 / Ubuntu 24.04)",
+      "binaryDir": "${sourceDir}/build-native-obs32",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "OBS_INSTALL_LAYOUT": "system-v32",
+        "CMAKE_INSTALL_PREFIX": "/usr",
+        "OBS_DEB_DEPENDS": "obs-studio (>= 32.0), obs-studio (<< 33.0~)"
+      }
+    },
+    {
+      "name": "linux-native-obs33",
+      "displayName": "Linux Native System (OBS 33/34)",
+      "binaryDir": "${sourceDir}/build-native-obs33",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "OBS_INSTALL_LAYOUT": "system-v33",
+        "CMAKE_INSTALL_PREFIX": "/usr",
+        "OBS_DEB_DEPENDS": "obs-studio (>= 33.0)"
+      }
+    },
+    {
+      "name": "windows-x64-obs33",
+      "displayName": "Windows x64 (OBS 33/34 Unified Layout)",
+      "binaryDir": "${sourceDir}/build-win64",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "OBS_INSTALL_LAYOUT": "windows-v33"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "linux-flatpak-obs32",
+      "configurePreset": "linux-flatpak-obs32"
+    },
+    {
+      "name": "linux-flatpak-obs33",
+      "configurePreset": "linux-flatpak-obs33"
+    },
+    {
+      "name": "linux-native-obs32",
+      "configurePreset": "linux-native-obs32"
+    },
+    {
+      "name": "linux-native-obs33",
+      "configurePreset": "linux-native-obs33"
+    },
+    {
+      "name": "windows-x64-obs33",
+      "configurePreset": "windows-x64-obs33",
+      "configuration": "Release"
+    }
+  ]
+}

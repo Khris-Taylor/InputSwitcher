@@ -1,0 +1,51 @@
+# Native Ubuntu 26.04 LTS (resolute) template for OBS Studio 33/34 system packaging.
+# Note: As of 2026-11, standard Ubuntu 26.04 APT still ships libobs-dev 32.1.0;
+# build this target once OBS 33+ dev headers are available in the repo or PPA,
+# or pass --build-arg OBS_LAYOUT=system-v32 for Ubuntu 26.04 + OBS 32.1.
+FROM ubuntu:26.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+ARG OBS_LAYOUT=system-v33
+ARG OBS_DEB_DEPENDS="obs-studio (>= 33.0)"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    ninja-build \
+    pkg-config \
+    binutils \
+    file \
+    dpkg-dev \
+    qt6-base-dev \
+    libobs-dev \
+    libavformat-dev \
+    libavcodec-dev \
+    libavutil-dev \
+    libswscale-dev \
+    libpulse-dev \
+    libasound2-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+COPY CMakeLists.txt CMakePresets.json /src/
+COPY src /src/src
+COPY data /src/data
+
+RUN cmake -S /src -B /build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DOBS_INSTALL_LAYOUT="${OBS_LAYOUT}" \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DOBS_DEB_DEPENDS="${OBS_DEB_DEPENDS}" \
+    && cmake --build /build -j"$(nproc)" \
+    && cmake --install /build --prefix /tmp/stage --strip \
+    && ! find /tmp/stage -name "*.so" -exec readelf -d {} + 2>/dev/null | grep -qE "RPATH|RUNPATH" \
+    && cd /build \
+    && cpack -G "DEB;TGZ" \
+    && mkdir -p /out \
+    && for f in /build/*.deb; do \
+         cp -f "$f" "/out/$(basename "$f" .deb | sed -E 's/(obs-inputswitcher)[_-]([0-9]+\.[0-9]+\.[0-9]+).*/\1-\2-ubuntu26.04-obs33-amd64.deb/')"; \
+       done \
+    && for f in /build/*.tar.gz; do \
+         cp -f "$f" "/out/$(basename "$f" .tar.gz | sed -E 's/(obs-inputswitcher)[_-]([0-9]+\.[0-9]+\.[0-9]+).*/\1-\2-ubuntu26.04-obs33-amd64.tar.gz/')"; \
+       done
